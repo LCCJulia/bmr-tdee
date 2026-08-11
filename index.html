@@ -145,7 +145,7 @@
   <div class="wrap">
     <main class="card">
       <h1>BMR & TEE Calculator</h1>
-      <p class="subtitle">輸入性別、出生年（民國年）與 Day 1 實際體重，即時計算年齡、基礎代謝率與每日總能量消耗估計值。</p>
+      <p class="subtitle">輸入性別、出生年月日（西元）與 Day 1 實際體重，即時計算年齡、基礎代謝率與每日總能量消耗估計值。</p>
 
       <div class="grid">
         <div>
@@ -158,8 +158,8 @@
         </div>
 
         <div>
-          <label for="birthYear">出生年（民國年）</label>
-          <input id="birthYear" type="number" min="1" step="1" inputmode="numeric" placeholder="例如：70" />
+          <label for="birthdate">出生年月日（西元）</label>
+          <input id="birthdate" type="date" />
         </div>
 
         <div>
@@ -177,10 +177,6 @@
 
       <section id="result" class="result" aria-live="polite">
         <div class="result-row">
-          <span>估算年齡</span>
-          <strong><span id="calculatedAge">—</span> 歲</strong>
-        </div>
-        <div class="result-row">
           <span>BMR</span>
           <strong><span id="bmr">—</span> kcal/day</strong>
         </div>
@@ -192,7 +188,7 @@
       </section>
 
       <div class="note">
-        適用年齡：18 歲以上。年齡依「目前民國年度 − 出生民國年度」估算；因未輸入生日（月／日），可能與實足年齡相差 1 歲。<br>
+        適用年齡：18 歲以上。<br>
         男性：18–30 歲 15.057×體重+692.2；31–60 歲 11.472×體重+873.1；&gt;60 歲 11.711×體重+587.7。<br>
         女性：18–30 歲 14.818×體重+486.6；31–60 歲 8.126×體重+845.6；&gt;60 歲 9.082×體重+658.5。
       </div>
@@ -202,11 +198,8 @@
   <script>
     function calculate() {
       const sex = document.getElementById("sex").value;
-      const birthYearROC = Number(document.getElementById("birthYear").value);
+      const birthdateValue = document.getElementById("birthdate").value;
       const weight = Number(document.getElementById("weight").value);
-      const currentYearAD = new Date().getFullYear();
-      const currentYearROC = currentYearAD - 1911;
-      const age = currentYearROC - birthYearROC;
       const error = document.getElementById("error");
       const result = document.getElementById("result");
 
@@ -214,12 +207,14 @@
       result.style.display = "none";
 
       if (!sex) return showError("請選擇性別。");
-      if (!Number.isFinite(birthYearROC) || !Number.isInteger(birthYearROC) || birthYearROC <= 0)
-        return showError("請輸入有效的民國出生年。");
-      if (birthYearROC > currentYearROC)
-        return showError("出生年不可晚於今年。");
-      if (age < 18)
-        return showError("依出生年估算目前未滿 18 歲，本公式不適用。");
+      if (!birthdateValue) return showError("請輸入出生年月日（西元）。");
+      const birthdate = new Date(birthdateValue + "T00:00:00");
+      const today = new Date();
+      if (birthdate > today) return showError("出生年月日不可晚於今天。");
+      let age = today.getFullYear() - birthdate.getFullYear();
+      const monthDiff = today.getMonth() - birthdate.getMonth();
+      if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthdate.getDate())) age--;
+      if (age < 18) return showError("本計算器適用於年滿 18 歲者。");
       if (!Number.isFinite(weight) || weight <= 0) return showError("請輸入有效體重（kg）。");
 
       let a, b, group;
@@ -245,11 +240,10 @@
       const bmr = a * weight + b;
       const tee = bmr * 1.3;
 
-      document.getElementById("calculatedAge").textContent = age;
       document.getElementById("bmr").textContent = bmr.toFixed(1);
       document.getElementById("tee").textContent = tee.toFixed(1);
       document.getElementById("formula").textContent =
-        `民國 ${birthYearROC} 年出生；以民國 ${currentYearROC} 年估算年齡 ${age} 歲。${group}：BMR = ${a} × ${weight.toFixed(1)} + ${b}`;
+        `目前年齡 ${age} 歲｜${group}：BMR = ${a} × ${weight.toFixed(1)} + ${b}`;
 
       result.style.display = "block";
     }
@@ -262,7 +256,7 @@
 
     function resetForm() {
       document.getElementById("sex").value = "";
-      document.getElementById("birthYear").value = "";
+      document.getElementById("birthdate").value = "";
       document.getElementById("weight").value = "";
       document.getElementById("error").style.display = "none";
       document.getElementById("result").style.display = "none";
