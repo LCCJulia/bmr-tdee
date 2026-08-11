@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BMR & TEE Calculator</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #dbe2ea;
+      --accent: #2563eb;
+      --accent-dark: #1d4ed8;
+      --result-bg: #eff6ff;
+      --danger: #b91c1c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC",
+                   "Microsoft JhengHei", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .wrap {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+    .card {
+      width: 100%;
+      max-width: 640px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px;
+      box-shadow: 0 10px 30px rgba(31, 41, 55, 0.08);
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      margin: 0 0 24px;
+      color: var(--muted);
+    }
+    .grid {
+      display: grid;
+      gap: 16px;
+    }
+    label {
+      display: block;
+      font-weight: 650;
+      margin-bottom: 6px;
+    }
+    select, input {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 16px;
+      background: #fff;
+      color: var(--text);
+      outline: none;
+    }
+    select:focus, input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 6px;
+    }
+    button {
+      flex: 1;
+      border: 0;
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    .primary:hover { background: var(--accent-dark); }
+    .secondary {
+      background: #eef2f7;
+      color: var(--text);
+    }
+    .error {
+      display: none;
+      margin-top: 14px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #fef2f2;
+      color: var(--danger);
+      font-weight: 600;
+    }
+    .result {
+      display: none;
+      margin-top: 22px;
+      padding: 18px;
+      border-radius: 14px;
+      background: var(--result-bg);
+      border: 1px solid #bfdbfe;
+    }
+    .result-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 7px 0;
+    }
+    .result-row strong {
+      font-size: 21px;
+    }
+    .formula {
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .note {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--muted);
+    }
+    @media (max-width: 520px) {
+      .card { padding: 22px; }
+      h1 { font-size: 24px; }
+      .result-row { flex-direction: column; gap: 2px; }
+      .actions { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <main class="card">
+      <h1>BMR & TEE Calculator</h1>
+      <p class="subtitle">輸入性別、出生年（民國年）與 Day 1 實際體重，即時計算年齡、基礎代謝率與每日總能量消耗估計值。</p>
+
+      <div class="grid">
+        <div>
+          <label for="sex">性別</label>
+          <select id="sex">
+            <option value="">請選擇</option>
+            <option value="men">男性 Men</option>
+            <option value="women">女性 Women</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="birthYear">出生年（民國年）</label>
+          <input id="birthYear" type="number" min="1" step="1" inputmode="numeric" placeholder="例如：70" />
+        </div>
+
+        <div>
+          <label for="weight">Day 1 實際體重（kg）</label>
+          <input id="weight" type="number" min="1" step="0.1" inputmode="decimal" placeholder="例如：65.5" />
+        </div>
+
+        <div class="actions">
+          <button class="primary" type="button" onclick="calculate()">計算</button>
+          <button class="secondary" type="button" onclick="resetForm()">清除</button>
+        </div>
+      </div>
+
+      <div id="error" class="error"></div>
+
+      <section id="result" class="result" aria-live="polite">
+        <div class="result-row">
+          <span>估算年齡</span>
+          <strong><span id="calculatedAge">—</span> 歲</strong>
+        </div>
+        <div class="result-row">
+          <span>BMR</span>
+          <strong><span id="bmr">—</span> kcal/day</strong>
+        </div>
+        <div class="result-row">
+          <span>TEE = BMR × 1.3</span>
+          <strong><span id="tee">—</span> kcal/day</strong>
+        </div>
+        <div class="formula" id="formula"></div>
+      </section>
+
+      <div class="note">
+        適用年齡：18 歲以上。年齡依「目前民國年度 − 出生民國年度」估算；因未輸入生日（月／日），可能與實足年齡相差 1 歲。<br>
+        男性：18–30 歲 15.057×體重+692.2；31–60 歲 11.472×體重+873.1；&gt;60 歲 11.711×體重+587.7。<br>
+        女性：18–30 歲 14.818×體重+486.6；31–60 歲 8.126×體重+845.6；&gt;60 歲 9.082×體重+658.5。
+      </div>
+    </main>
+  </div>
+
+  <script>
+    function calculate() {
+      const sex = document.getElementById("sex").value;
+      const birthYearROC = Number(document.getElementById("birthYear").value);
+      const weight = Number(document.getElementById("weight").value);
+      const currentYearAD = new Date().getFullYear();
+      const currentYearROC = currentYearAD - 1911;
+      const age = currentYearROC - birthYearROC;
+      const error = document.getElementById("error");
+      const result = document.getElementById("result");
+
+      error.style.display = "none";
+      result.style.display = "none";
+
+      if (!sex) return showError("請選擇性別。");
+      if (!Number.isFinite(birthYearROC) || !Number.isInteger(birthYearROC) || birthYearROC <= 0)
+        return showError("請輸入有效的民國出生年。");
+      if (birthYearROC > currentYearROC)
+        return showError("出生年不可晚於今年。");
+      if (age < 18)
+        return showError("依出生年估算目前未滿 18 歲，本公式不適用。");
+      if (!Number.isFinite(weight) || weight <= 0) return showError("請輸入有效體重（kg）。");
+
+      let a, b, group;
+
+      if (sex === "men") {
+        if (age <= 30) {
+          a = 15.057; b = 692.2; group = "男性 18–30 歲";
+        } else if (age <= 60) {
+          a = 11.472; b = 873.1; group = "男性 31–60 歲";
+        } else {
+          a = 11.711; b = 587.7; group = "男性 >60 歲";
+        }
+      } else {
+        if (age <= 30) {
+          a = 14.818; b = 486.6; group = "女性 18–30 歲";
+        } else if (age <= 60) {
+          a = 8.126; b = 845.6; group = "女性 31–60 歲";
+        } else {
+          a = 9.082; b = 658.5; group = "女性 >60 歲";
+        }
+      }
+
+      const bmr = a * weight + b;
+      const tee = bmr * 1.3;
+
+      document.getElementById("calculatedAge").textContent = age;
+      document.getElementById("bmr").textContent = bmr.toFixed(1);
+      document.getElementById("tee").textContent = tee.toFixed(1);
+      document.getElementById("formula").textContent =
+        `民國 ${birthYearROC} 年出生；以民國 ${currentYearROC} 年估算年齡 ${age} 歲。${group}：BMR = ${a} × ${weight.toFixed(1)} + ${b}`;
+
+      result.style.display = "block";
+    }
+
+    function showError(message) {
+      const error = document.getElementById("error");
+      error.textContent = message;
+      error.style.display = "block";
+    }
+
+    function resetForm() {
+      document.getElementById("sex").value = "";
+      document.getElementById("birthYear").value = "";
+      document.getElementById("weight").value = "";
+      document.getElementById("error").style.display = "none";
+      document.getElementById("result").style.display = "none";
+    }
+
+    document.addEventListener("keydown", function(e) {
+      if (e.key === "Enter") calculate();
+    });
+  </script>
+</body>
+</html>
